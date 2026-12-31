@@ -11,6 +11,10 @@ import { useEffect, useRef, useState } from "react";
 import { BoundingBoxTool } from "@/utils/workspace/bounding-box-tool";
 import Navigator from "../navigator/Navigator";
 import { patientLoad } from "@/utils/workspace/patient-load";
+import {
+  AUDIO_ENGINE_SOURCE,
+  type AudioEngine,
+} from "@/utils/workspace/audio-engine";
 import { ENV } from "@/env";
 import { clientPointToContent } from "@/utils/workspace/viewport";
 
@@ -25,6 +29,8 @@ export function Workspace() {
 
   const boundingBoxRef = useRef<BoundingBoxTool>(new BoundingBoxTool());
 
+  const audioEngineRef = useRef<AudioEngine | null>(null);
+
   // Bounds the wrapper's `limitToBounds` clamps against collapse to a
   // single point on any axis where the scaled world is smaller than the
   // container (react-zoom-pan-pinch's getBounds), which both shows
@@ -38,7 +44,14 @@ export function Workspace() {
   useEffect(() => {
     patientLoad.setSource("camera", transformRef.current);
     patientLoad.setSource("viewportHost", hostRef.current);
+    patientLoad.getSource<AudioEngine>(AUDIO_ENGINE_SOURCE, (engine) => {
+      audioEngineRef.current = engine;
+    });
   }, []);
+
+  const startAudio = () => {
+    void audioEngineRef.current?.start();
+  };
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -110,8 +123,14 @@ export function Workspace() {
     classes += "cursor-crosshair";
   }
 
+  // Capture phase because TransformWrapper stops propagation. Both events
+  // because browsers only count a touch as a user gesture on pointerup.
   return (
-    <div className={"w-full h-full relative " + classes}>
+    <div
+      className={"w-full h-full relative " + classes}
+      onPointerDownCapture={startAudio}
+      onPointerUpCapture={startAudio}
+    >
       <div className="w-full h-full relative bg-stone-100" ref={hostRef}>
         <TransformWrapper
           panning={{
