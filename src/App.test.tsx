@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { patientLoad } from "@/utils/workspace/patient-load";
 
 vi.mock("tone", () => {
   class Part {
@@ -82,6 +83,17 @@ describe("App", () => {
     fireEvent.click(toolsButton);
 
     expect(container.querySelector("#navigator\\:world")).toBeInTheDocument();
+  });
+
+  it("starts the audio engine on the first pointer interaction with a node", () => {
+    const start = vi.fn().mockResolvedValue(undefined);
+    patientLoad.setSource("audioEngine", { start });
+    render(<App />);
+    expect(start).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(screen.getByText("Polysynth"));
+
+    expect(start).toHaveBeenCalledOnce();
   });
 
   it("shows the editor Tools palette", () => {
